@@ -3,7 +3,7 @@ const canvas = document.getElementById("canvas");
 const ctx = canvas.getContext("2d");
 
 // 注意：确保此地址指向你的 Python 后端服务
-const API_URL = "http://127.0.0.1:8000/predict";
+const API_URL = "https://mnist-api-u7p4.onrender.com/predict";
 
 // 绘图状态
 let isDrawing = false;
