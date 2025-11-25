@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>DeepSight | CNN 神经网络全链路透视</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&family=JetBrains+Mono:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div class="layout-wrapper">
+      <aside class="sidebar left-sidebar">
+        <div class="logo-area">
+          <h1>DeepSight</h1>
+          <p>CNN Architecture Visualizer</p>
+        </div>
+
+        <div class="canvas-wrapper">
+          <canvas id="canvas" width="280" height="280"></canvas>
+        </div>
+
+        <div class="brush-controls">
+          <div class="brush-header">
+            <span>Stroke Weight</span>
+            <span class="brush-value" id="brush-size-display">18px</span>
+          </div>
+          <input
+            type="range"
+            id="brush-slider"
+            min="5"
+            max="40"
+            value="18"
+            step="1"
+          />
+        </div>
+
+        <div class="controls">
+          <button class="btn-ghost" onclick="clearCanvas()">
+            <span style="font-size: 1.2em">↺</span> 清空
+          </button>
+          <button class="btn-primary" onclick="runAnalysis()">
+            ⚡ 运行分析
+          </button>
+        </div>
+
+        <div class="status-pill" id="status-display">
+          <div class="dot"></div>
+          <span id="status-text">Ready for input</span>
+        </div>
+      </aside>
+
+      <main class="process-column">
+        <div class="pipeline-track"></div>
+        <div class="pipeline-progress" id="progress-line"></div>
+
+        <div class="layer-card" id="card-input">
+          <div class="node-indicator"></div>
+          <div class="layer-header">
+            <div class="layer-title">
+              <span>01. Input Layer</span>
+              <span class="layer-badge">Preprocessing</span>
+            </div>
+            <div class="tensor-shape">[1, 28, 28]</div>
+          </div>
+          <div style="display: flex; align-items: center; gap: 20px">
+            <img
+              id="vis-input"
+              style="
+                width: 84px;
+                height: 84px;
+                border: 1px solid #475569;
+                image-rendering: pixelated;
+                border-radius: 4px;
+              "
+            />
+            <div style="font-size: 0.85rem; color: var(--text-muted)">
+              原始笔迹被转化为灰度张量，经过居中化(Centering)和归一化(Normalization)处理。
+            </div>
+          </div>
+        </div>
+
+        <div class="layer-card" id="card-conv1">
+          <div class="node-indicator"></div>
+          <div class="layer-header">
+            <div class="layer-title">
+              <span>02. Convolution Block 1</span>
+              <span class="layer-badge">Feature Extraction</span>
+            </div>
+            <div class="tensor-shape">[32, 26, 26]</div>
+          </div>
+          <p
+            style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0"
+          >
+            第一层卷积核（Filters）负责捕捉基础几何特征，如边缘、线条和简单的纹理。
+          </p>
+          <div class="feature-grid" id="grid-conv1"></div>
+        </div>
+
+        <div class="layer-card" id="card-conv2">
+          <div class="node-indicator"></div>
+          <div class="layer-header">
+            <div class="layer-title">
+              <span>03. Convolution Block 2</span>
+              <span class="layer-badge">Deep Features</span>
+            </div>
+            <div class="tensor-shape">[64, 24, 24]</div>
+          </div>
+          <p
+            style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0"
+          >
+            特征组合。这一层将基础线条组合成更复杂的形状，如圆弧、夹角和封闭环路。
+          </p>
+          <div class="feature-grid" id="grid-conv2"></div>
+        </div>
+
+        <div class="layer-card" id="card-pool">
+          <div class="node-indicator"></div>
+          <div class="layer-header">
+            <div class="layer-title">
+              <span>04. Max Pooling</span>
+              <span class="layer-badge">Downsampling</span>
+            </div>
+            <div class="tensor-shape">[64, 12, 12]</div>
+          </div>
+          <p
+            style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0"
+          >
+            降采样操作压缩了空间信息，减少计算量，同时赋予模型对微小位移和形变的鲁棒性。
+          </p>
+          <div class="feature-grid" id="grid-pool"></div>
+        </div>
+
+        <div class="layer-card" id="card-fc">
+          <div class="node-indicator"></div>
+          <div class="layer-header">
+            <div class="layer-title">
+              <span>05. Fully Connected</span>
+              <span class="layer-badge">Embedding</span>
+            </div>
+            <div class="tensor-shape">[128]</div>
+          </div>
+          <div class="fc-container">
+            <div style="flex: 1">
+              <p
+                style="
+                  font-size: 0.85rem;
+                  color: var(--text-muted);
+                  margin-top: 0;
+                "
+              >
+                Flatten & Dense:
+                二维特征图被“压扁”成一维语义向量。下图是该向量的热力图，代表了数字的高维指纹。
+              </p>
+              <img id="vis-fc" class="heatmap-visual" src="" />
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <aside class="sidebar right-sidebar">
+        <div class="layer-card result-card" id="card-output">
+          <div class="result-header-group">
+            <h2 class="result-main-title">Analysis Result</h2>
+
+            <div class="layer-header subtitle-header">
+              <div class="layer-title">
+                <span>06. Softmax Output</span>
+                <span class="layer-badge result-badge">Classification</span>
+              </div>
+              <div class="tensor-shape">[10]</div>
+            </div>
+          </div>
+
+          <div class="result-panel-vertical">
+            <div class="prediction-box-large">
+              <span class="pred-number-large" id="final-pred">?</span>
+            </div>
+            <div class="chart-wrapper-vertical" id="prob-chart"></div>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <script src="script.js"></script>
+  </body>
+</html>
